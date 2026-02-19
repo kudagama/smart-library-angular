@@ -1,0 +1,118 @@
+<div class="container mx-auto p-4">
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-2xl font-bold text-gray-800">Book List</h2>
+    <a routerLink="/add" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow transition duration-300 flex items-center">
+      <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+      </svg>
+      Add New Book
+    </a>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="mb-6">
+    <div class="relative">
+      <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+        <svg class="w-4 h-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
+            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
+        </svg>
+      </div>
+      <input type="text" [(ngModel)]="searchQuery" (input)="onSearch()" 
+             class="block w-full p-4 pl-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300 ease-in-out shadow-sm" 
+             placeholder="Search by title or author...">
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="isLoading" class="flex justify-center items-center py-10">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-700"></div>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="!isLoading" class="relative overflow-x-auto shadow-md sm:rounded-lg border border-gray-200">
+    <table class="w-full text-sm text-left text-gray-500">
+      <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+        <tr>
+          <th scope="col" class="px-6 py-3">Title</th>
+          <th scope="col" class="px-6 py-3">Author</th>
+          <th scope="col" class="px-6 py-3">ISBN</th>
+          <th scope="col" class="px-6 py-3">Status</th>
+          <th scope="col" class="px-6 py-3 text-center">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let book of books" class="bg-white border-b hover:bg-gray-50 transition duration-200">
+          <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
+             {{ book.title }}
+             <div *ngIf="book.borrowerName" class="text-xs text-gray-400 font-normal mt-1">Borrowed by: {{ book.borrowerName }}</div>
+          </td>
+          <td class="px-6 py-4">{{ book.author }}</td>
+          <td class="px-6 py-4">{{ book.isbn }}</td>
+          <td class="px-6 py-4">
+            <span [class]="book.available ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="px-3 py-1 rounded-full text-xs font-semibold">
+              {{ book.available ? 'Available' : 'Borrowed' }}
+            </span>
+          </td>
+          <td class="px-6 py-4 flex justify-center space-x-4">
+            <!-- Borrow/Return Actions -->
+             <button *ngIf="book.available" (click)="onBorrow(book)" class="font-medium text-green-600 hover:text-green-800 hover:underline flex items-center" title="Borrow Book">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                Borrow
+             </button>
+             <button *ngIf="!book.available" (click)="onReturn(book)" class="font-medium text-orange-600 hover:text-orange-800 hover:underline flex items-center" title="Return Book">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                Return
+             </button>
+
+            <!-- Edit/Delete Actions -->
+            <a [routerLink]="['/edit', book.id]" class="font-medium text-blue-600 hover:text-blue-800 hover:underline flex items-center" title="Edit">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                Edit
+            </a>
+            <button (click)="deleteBook(book.id!)" class="font-medium text-red-600 hover:text-red-800 hover:underline flex items-center" title="Delete">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                Delete
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="books.length === 0" class="bg-white border-b">
+          <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+             <div class="flex flex-col items-center">
+                 <svg class="w-12 h-12 text-gray-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                 No books found. Why not add one?
+             </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="!isLoading && totalPages > 1" class="flex justify-center mt-8">
+    <nav aria-label="Page navigation example">
+      <ul class="inline-flex -space-x-px text-sm">
+        <li>
+          <button (click)="changePage(currentPage - 1)" [disabled]="currentPage === 0" 
+                  class="flex items-center justify-center px-3 h-8 ms-0 leading-tight text-gray-500 bg-white border border-e-0 border-gray-300 rounded-s-lg hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition duration-150">
+            Previous
+          </button>
+        </li>
+        <li *ngFor="let page of pages">
+            <button (click)="changePage(page)" 
+                [class.bg-blue-50]="currentPage === page"
+                [class.text-blue-600]="currentPage === page"
+                [class.font-bold]="currentPage === page"
+                class="flex items-center justify-center px-3 h-8 leading-tight text-gray-500 bg-white border border-gray-300 hover:bg-gray-100 hover:text-gray-700 transition duration-150">
+                {{ page + 1 }}
+            </button>
+        </li>
+        <li>
+          <button (click)="changePage(currentPage + 1)" [disabled]="currentPage === totalPages - 1" 
+                  class="flex items-center justify-center px-3 h-8 leading-tight text-gray-500 bg-white border border-gray-300 rounded-e-lg hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition duration-150">
+            Next
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</div>
